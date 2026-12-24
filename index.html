@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="SiaGU">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="icon" type="image/png" href="icon-192.png?v=2">
   <script>
   // ===== SATU-SATUNYA YANG PERLU DIISI: alamat /exec Apps Script Anda =====
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__pwaEvt = e; });
@@ -619,7 +619,6 @@
         rankingMapCache: {},
 
         init() {
-          this.$watch('config.logo_sekolah', v => window.pasangIkonTab(v));
           this.$watch('config.nama_sekolah', v => window.pasangNama(v, this.config.logo_sekolah));
           this.sidebarOpen = window.innerWidth >= 1180;
           window.addEventListener('siagu-sesi-habis', () => { this.isLoggedIn = false; });
@@ -7253,21 +7252,14 @@
 <style>@media screen and (max-width:767px){html body .app-shell>aside,html body .app-shell nav.fixed,html body div.fixed.inset-0[class*="bg-black/"]>div{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}}
 html{-webkit-tap-highlight-color:transparent}button,a{touch-action:manipulation}</style>
 <script>
-  // Ikon tab mengikuti logo sekolah (ikon layar utama tetap ikon aplikasi); disimpan agar langsung tampil saat dibuka lagi
-  window.pasangIkonTab = function (logo) {
-    if (!logo) return;
-    document.querySelectorAll('link[rel="icon"]').forEach(function (l) {
-      l.removeAttribute('type'); l.href = logo;
-    });
-    try { localStorage.setItem('siaguLogo', logo); } catch (e) {}
-  };
+  // Ikon tab selalu logo SiaGU; hapus sisa logo sekolah yang pernah disimpan
+  try { localStorage.removeItem('siaguLogo'); } catch (e) {}
   window.pasangNama = function (sekolah, logo) {
     if (!sekolah) return;
     var nama = 'SiaGU - Sistem Administrasi Guru';
     document.title = nama;
 
   };
-  try { window.pasangIkonTab(localStorage.getItem('siaguLogo')); } catch (e) {}
   </script>
 <style id="hitam-elegan">
 @media screen {
