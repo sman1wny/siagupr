@@ -11750,7 +11750,17 @@ html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-waktu-beda{background-
         </section>
 
         <!-- MENU: TENTANG -->
-        <section x-show="menuActive === 'tentang'" x-cloak class="bg-white p-6 rounded-2xl shadow-sm border max-w-md mx-auto flex flex-col items-center text-center gap-4">
+        <style>
+          .tentang{width:100%;max-width:28rem}
+          .tentang-fitur{display:grid;grid-template-columns:1fr;gap:12px}
+          @media (min-width:768px){
+            .tentang{max-width:64rem;padding:32px}
+            .tentang>p{max-width:42rem}
+            .tentang-fitur{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+            .tentang-fitur li{border:1px solid #e2e8f0;border-radius:14px;padding:14px;background:#f8fafc}
+          }
+        </style>
+        <section x-show="menuActive === 'tentang'" x-cloak class="tentang bg-white p-6 rounded-2xl shadow-sm border mx-auto flex flex-col items-center text-center gap-4">
           <img src="icon-192.png" alt="Logo SiaGU" style="width:96px;height:96px;border-radius:22px">
           <div>
             <h3 class="text-2xl font-extrabold text-slate-900">SiaGU</h3>
@@ -11759,7 +11769,7 @@ html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-waktu-beda{background-
           <p class="text-sm text-slate-600 leading-relaxed">SiaGU membantu guru mengelola administrasi mengajar, wali kelas, dan kegiatan siswa dalam satu aplikasi. Data tersimpan rapi, mudah dicari, dan siap dicetak sebagai laporan, baik lewat HP, tablet, maupun komputer.</p>
           <div style="width:100%;text-align:left">
             <h4 class="text-sm font-extrabold text-slate-900" style="margin-bottom:12px">Fitur-fitur</h4>
-            <ul style="display:flex;flex-direction:column;gap:12px">
+            <ul class="tentang-fitur">
             <li style="display:flex;gap:12px;align-items:flex-start"><img :src="ikon.kalender" alt="" style="width:28px;height:28px;flex-shrink:0"><div><p class="text-sm font-bold text-slate-900">Kaldik Mapel</p><p class="text-xs text-slate-600 leading-relaxed">Kalender akademik dan sinkron hari libur nasional.</p></div></li>
             <li style="display:flex;gap:12px;align-items:flex-start"><img :src="ikon.jadwal" alt="" style="width:28px;height:28px;flex-shrink:0"><div><p class="text-sm font-bold text-slate-900">Jadwal KBM</p><p class="text-xs text-slate-600 leading-relaxed">Jadwal mengajar mingguan per kelas.</p></div></li>
             <li style="display:flex;gap:12px;align-items:flex-start"><img :src="ikon.siswa" alt="" style="width:28px;height:28px;flex-shrink:0"><div><p class="text-sm font-bold text-slate-900">Database Siswa</p><p class="text-xs text-slate-600 leading-relaxed">Data, foto, dan kontak siswa per kelas.</p></div></li>
