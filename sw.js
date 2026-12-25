@@ -1,6 +1,6 @@
 // Service worker SIAGU: cukup agar aplikasi bisa dipasang & halaman utama cepat dibuka.
 // Data (Apps Script) TIDAK pernah di-cache di sini: hanya permintaan satu-alamat (same-origin).
-const VERSI = 'siagu-v12';
+const VERSI = 'siagu-v13';
 // Pustaka dari CDN: wajib ada di cache supaya aplikasi bisa dibuka tanpa sinyal
 const PUSTAKA = ['https://unpkg.com/lucide@1.61.0', 'https://cdn.jsdelivr.net/npm/alpinejs@3.17.5/dist/cdn.min.js'];
 const INTI = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png'];

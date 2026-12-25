@@ -412,6 +412,9 @@
         kalenderList: [],
         jadwalList: [],
         jadwalNowMenit: (new Date().getHours() * 60) + new Date().getMinutes(),
+        jadwalMode: 'harian',      // tampilan HP: 'harian' | 'mingguan'
+        jadwalHari: 'Senin',       // hari yang dipilih di tampilan harian
+        jadwalDari: 1, jadwalSampai: 1, jadwalIdGabungan: [], _waktuAuto: '',
         siswaList: [],
         siswaWaliList: [], 
         nilaiList: [],
@@ -659,8 +662,8 @@
           this.$watch('showJadwalModal', () => this.updateIcons());
           // Jadwal KBM: tandai slot yang sedang berlangsung (hijau) & di HP otomatis gulir ke sana
           setInterval(() => { this.jadwalNowMenit = (new Date().getHours() * 60) + new Date().getMinutes(); }, 30000);
-          this.$watch('menuActive', (v) => { if (v === 'jadwal') { this._gulirJadwalSudah = false; this.gulirKeJadwalAktif(); } });
-          this.$watch('jadwalList', () => { if (!this._gulirJadwalSudah) this.gulirKeJadwalAktif(); });
+          this.$watch('menuActive', (v) => { if (v === 'jadwal') this.jadwalHari = this.hariJadwalAwal(); });
+          this.jadwalHari = this.hariJadwalAwal();
           this.$watch('showSiswaModal', () => this.updateIcons());
           this.$watch('showEkskulModal', () => this.updateIcons());
           this.$watch('showPrestasiModal', () => this.updateIcons());
@@ -3687,49 +3690,99 @@
             .slice(0, 5);
         },
 
-        get gridJadwal() {
-          const hariList = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"];
-
-          const uniqueJamKe = [];
-          this.jadwalList.forEach(item => {
-            const jamKe = item.JamKe || '';
-            if (jamKe && !uniqueJamKe.includes(jamKe)) uniqueJamKe.push(jamKe);
+        // ===== Jadwal: jam berurutan (kelas & mapel sama) digabung jadi 1 kartu =====
+        hariJadwalAwal() {
+          const h = this.getHariIni();
+          return ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'].includes(h) ? h : 'Senin';
+        },
+        // "1" -> [1,1], "1-2" -> [1,2]. Teks lain -> null (ditampilkan apa adanya)
+        _rentangJam(jamKe) {
+          const m = String(jamKe == null ? '' : jamKe).match(/^\s*(\d{1,2})\s*(?:[-–]\s*(\d{1,2}))?\s*$/);
+          if (!m) return null;
+          const a = Number(m[1]), b = Number(m[2] || m[1]);
+          return [Math.min(a, b), Math.max(a, b)];
+        },
+        blokHari(hari) {
+          const sama = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+          const baris = this.jadwalList.filter(j => String(j.Hari || '').trim() === hari)
+            .map(j => ({ j, r: this._rentangJam(j.JamKe) }))
+            .sort((x, y) => (x.r ? x.r[0] : 99) - (y.r ? y.r[0] : 99));
+          const blok = [];
+          baris.forEach(({ j, r }) => {
+            const b = r && blok.find(k => k.lo !== null && r[0] === k.hi + 1 && sama(k.Kelas, j.Kelas) && sama(k.MataPelajaran, j.MataPelajaran));
+            if (b) {
+              b.hi = r[1]; b.items.push(j);
+            } else {
+              blok.push({ key: String(j.ID), Hari: hari, lo: r ? r[0] : null, hi: r ? r[1] : null, Kelas: j.Kelas, MataPelajaran: j.MataPelajaran, items: [j] });
+            }
           });
-
-          uniqueJamKe.sort((a, b) => (parseInt(a) || 0) - (parseInt(b) || 0));
-
-          if (uniqueJamKe.length === 0) {
-            return [
-              { JamKe: '1', Waktu: '07:00 - 08:30', Senin: null, Selasa: null, Rabu: null, Kamis: null, Jumat: null },
-              { JamKe: '2', Waktu: '08:30 - 10:00', Senin: null, Selasa: null, Rabu: null, Kamis: null, Jumat: null },
-              { JamKe: '3', Waktu: '10:15 - 11:45', Senin: null, Selasa: null, Rabu: null, Kamis: null, Jumat: null },
-            ];
-          }
-
-          return uniqueJamKe.map(jamKe => {
-            // Kumpulkan semua entri untuk Jam Ke ini, lintas hari (waktu boleh berbeda antar hari)
-            const itemsJamKe = this.jadwalList.filter(j => (j.JamKe || '') === jamKe);
-
-            // Waktu representatif kolom "Waktu": ambil yang paling sering dipakai antar hari
-            const waktuCount = {};
-            itemsJamKe.forEach(j => {
-              const w = j.Waktu || '';
-              waktuCount[w] = (waktuCount[w] || 0) + 1;
-            });
-            let waktuUtama = itemsJamKe[0] ? (itemsJamKe[0].Waktu || '') : '';
-            let maxCount = 0;
-            Object.keys(waktuCount).forEach(w => {
-              if (waktuCount[w] > maxCount) { maxCount = waktuCount[w]; waktuUtama = w; }
-            });
-
-            const row = { JamKe: jamKe, Waktu: waktuUtama };
-            hariList.forEach(hari => {
-              row[hari] = itemsJamKe.find(j => j.Hari === hari) || null;
-            });
-            return row;
+          blok.forEach(b => {
+            const awal = this._ambilJamAwalTeks(b.items[0].Waktu), akhir = this._ambilJamAkhirTeks(b.items[b.items.length - 1].Waktu);
+            b.mulai = awal; b.selesai = akhir !== awal ? akhir : '';
+            b.Waktu = b.items.length === 1 ? (b.items[0].Waktu || '') : (awal && akhir ? awal + ' - ' + akhir : '');
+            b.label = b.lo === null ? String(b.items[0].JamKe || '-') : (b.lo === b.hi ? String(b.lo) : b.lo + '-' + b.hi);
           });
+          return blok.sort((x, y) => (x.lo === null ? 99 : x.lo) - (y.lo === null ? 99 : y.lo));
         },
 
+        // Tabel komputer/iPad: satu baris per jam, kartu gabungan memakai rowspan
+        get gridJadwal() {
+          const hariList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+          const perHari = hariList.map(h => this.blokHari(h));
+          const semua = perHari.flat();
+          const angka = semua.filter(b => b.lo !== null);
+          let min = angka.length ? Math.min(...angka.map(b => b.lo)) : 1;
+          const max = angka.length ? Math.max(...angka.map(b => b.hi)) : (semua.length ? 0 : 3);
+          const rows = [];
+          for (let n = min; n <= max; n++) rows.push({ key: 'j' + n, label: String(n), cells: [] });
+          perHari.forEach((blok, i) => {
+            const hari = hariList[i];
+            for (let n = min; n <= max;) {
+              let isi = blok.filter(b => b.lo === n), akhir = n;
+              if (isi.length) {
+                akhir = Math.max(...isi.map(b => b.hi));
+                // jadwal yang bertabrakan ditumpuk dalam satu sel supaya tidak ada yang hilang
+                isi = blok.filter(b => b.lo !== null && b.lo >= n && b.lo <= akhir);
+                for (const b of isi) akhir = Math.max(akhir, b.hi);
+                isi = blok.filter(b => b.lo !== null && b.lo >= n && b.lo <= akhir);
+              }
+              rows[n - min].cells.push({ key: hari + n + isi.map(b => b.key).join(), hari, span: akhir - n + 1, blok: isi });
+              n = akhir + 1;
+            }
+          });
+          // Isian "Jam Ke" yang bukan angka tetap tampil di baris paling bawah
+          const lain = perHari.map(bl => bl.filter(b => b.lo === null));
+          if (lain.some(l => l.length)) {
+            rows.push({ key: 'lain', label: '?', cells: lain.map((l, i) => ({ key: 'x' + hariList[i] + l.map(b => b.key).join(), hari: hariList[i], span: 1, blok: l })) });
+          }
+          return rows;
+        },
+
+        // Tampilan harian HP: kartu + penanda jam kosong di sela-selanya
+        get linimasaJadwal() {
+          const hasil = [];
+          let terakhir = null;
+          this.blokHari(this.jadwalHari).forEach(b => {
+            if (terakhir !== null && b.lo !== null && b.lo > terakhir + 1) {
+              const a = terakhir + 1, z = b.lo - 1;
+              hasil.push({ key: 'kosong' + a, kosong: true, teks: 'Tidak ada jadwal · jam ke ' + (a === z ? a : a + '-' + z),
+                mulai: this._ambilJamAwalTeks(this._waktuDariRentang(this.jadwalHari, a, z)), selesai: this._ambilJamAkhirTeks(this._waktuDariRentang(this.jadwalHari, a, z)) });
+            }
+            hasil.push(b);
+            if (b.hi !== null) terakhir = Math.max(terakhir || 0, b.hi);
+          });
+          return hasil;
+        },
+
+        _menitTeks(t) { const p = String(t || '').split(/[.:]/).map(Number); return p[0] * 60 + p[1]; },
+        persenJadwal(b) {
+          const a = this._menitTeks(b.mulai), z = this._menitTeks(b.selesai);
+          return z > a ? Math.min(100, Math.max(0, Math.round((this.jadwalNowMenit - a) / (z - a) * 100))) : 0;
+        },
+        sisaJadwal(b) {
+          const s = this._menitTeks(b.selesai) - this.jadwalNowMenit;
+          return s > 0 ? 'Selesai ' + s + ' menit lagi' : '';
+        },
         // Apakah slot jadwal (hari + teks waktu "07:00 - 08:30") sedang berlangsung sekarang?
         slotJadwalAktif(hari, waktuStr) {
           const sekarang = this.jadwalNowMenit; // dibaca dulu agar tampilan ikut diperbarui tiap 30 detik
@@ -3740,70 +3793,93 @@
           return sekarang >= menit(m[0]) && sekarang < menit(m[m.length - 1]);
         },
 
-        // HP: saat menu Jadwal dibuka, gulir otomatis ke slot yang sedang berlangsung
-        // (kalau tidak ada, ke kolom hari ini).
-        gulirKeJadwalAktif() {
-          if (this.menuActive !== 'jadwal' || window.innerWidth >= 768) return;
-          setTimeout(() => {
-            const box = document.getElementById('jadwalScroll');
-            if (!box || box.offsetParent === null) return;
-            const el = box.querySelector('[data-jadwal-aktif="1"]') || box.querySelector('[data-hari-ini="1"]');
-            if (!el) return;
-            this._gulirJadwalSudah = true;
-            el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-          }, 250);
+        bukaFormJadwal(blok = null) {
+          const pertama = blok ? blok.items[0] : null;
+          const hari = blok ? blok.Hari : (window.innerWidth < 768 && this.jadwalMode === 'harian' ? this.jadwalHari : this.hariJadwalAwal());
+          const r = blok && blok.lo !== null ? [blok.lo, blok.hi] : [1, 1];
+          this.jadwalDari = r[0];
+          this.jadwalSampai = r[1];
+          this.jadwalIdGabungan = blok ? blok.items.slice(1).map(j => j.ID) : [];
+          this.jadwalForm = pertama
+            ? { ...pertama, Waktu: blok.Waktu }
+            : { ID: '', Hari: hari, JamKe: '1', Waktu: this._waktuDariRentang(hari, 1, 1), Kelas: '', MataPelajaran: this.config.mata_pelajaran || '', Keterangan: '' };
+          this._waktuAuto = pertama ? '' : this.jadwalForm.Waktu;
+          this.showJadwalModal = true;
         },
 
-        bukaFormJadwal(item = null) {
-          this.jadwalForm = item && item.ID 
-            ? { ...item } 
-            : { 
-                ID: '', 
-                Hari: item ? (item.Hari || 'Senin') : 'Senin', 
-                JamKe: item ? (item.JamKe || '1') : '1', 
-                Waktu: item ? (item.Waktu || '07:00 - 08:30') : '07:00 - 08:30', 
-                Kelas: '', 
-                MataPelajaran: this.config.mata_pelajaran || '', 
-                Keterangan: '' 
-              };
-          this.showJadwalModal = true;
+        // Waktu "dari jam - sampai jam" disusun dari jadwal yang sudah pernah diisi (hari yang sama didahulukan)
+        _waktuDariRentang(hari, dari, sampai) {
+          const urut = [...this.jadwalList].sort((a, b) => (b.Hari === hari) - (a.Hari === hari));
+          const cari = (n, sisi) => {
+            const j = urut.find(x => { const r = this._rentangJam(x.JamKe); return r && r[sisi] === n && x.Waktu; });
+            return j ? (sisi === 0 ? this._ambilJamAwalTeks(j.Waktu) : this._ambilJamAkhirTeks(j.Waktu)) : '';
+          };
+          const a = cari(dari, 0), z = cari(sampai, 1);
+          return a && z ? a + ' - ' + z : '';
+        },
+
+        ubahJamJadwal() {
+          this.jadwalDari = Number(this.jadwalDari);
+          this.jadwalSampai = Math.max(Number(this.jadwalSampai), this.jadwalDari);
+          const w = this._waktuDariRentang(this.jadwalForm.Hari, this.jadwalDari, this.jadwalSampai);
+          if (w) this.jadwalForm.Waktu = this._waktuAuto = w;
+          // waktu lama tidak cocok lagi dengan jam yang baru dipilih
+          else if (this.jadwalForm.Waktu === this._waktuAuto || !this.jadwalForm.ID) this.jadwalForm.Waktu = '';
         },
 
         saveJadwal() {
           if (this.savingJadwal) return;
-          this.savingJadwal = true;
-          this.runGAS('simpanJadwal', [this.jadwalForm], () => {
-            this.savingJadwal = false;
-            this.showJadwalModal = false; this.showToast('Jadwal diperbarui!');
-            this.runGAS('getJadwal', [], r => { this.jadwalList = r; });
-          }, (err) => {
-            this.savingJadwal = false;
-            this.showToast('Gagal menyimpan jadwal: ' + err.message, 'error');
+          const f = this.jadwalForm;
+          const dari = Number(this.jadwalDari), sampai = Math.max(Number(this.jadwalSampai), dari);
+          const milikSendiri = [f.ID, ...this.jadwalIdGabungan];
+          const tabrakan = this.jadwalList.find(j => {
+            const r = this._rentangJam(j.JamKe);
+            return r && j.Hari === f.Hari && !milikSendiri.includes(j.ID) && r[0] <= sampai && r[1] >= dari;
           });
+          if (tabrakan && !confirm('Jam ini bertabrakan dengan ' + tabrakan.Kelas + ' (jam ke ' + tabrakan.JamKe + ') di hari ' + f.Hari + '. Tetap simpan?')) return;
+          this.savingJadwal = true;
+          f.JamKe = dari === sampai ? String(dari) : dari + '-' + sampai;
+          const sisa = f.ID ? [...this.jadwalIdGabungan] : [];
+          const muatUlang = () => this.runGAS('getJadwal', [], r => { this.jadwalList = r; });
+          const gagal = (err) => {
+            this.savingJadwal = false;
+            this.showToast('Gagal menyimpan jadwal: ' + ((err && err.message) || 'coba lagi'), 'error');
+            muatUlang();
+          };
+          // Baris lama yang sudah tergabung dihapus satu per satu setelah baris utama tersimpan
+          const bersihkan = () => {
+            if (!sisa.length) {
+              this.savingJadwal = false;
+              this.showJadwalModal = false; this.showToast('Jadwal diperbarui!');
+              muatUlang();
+              return;
+            }
+            this.runGAS('hapusJadwal', [sisa.shift()], res => (res && res.success === false) ? gagal(res) : bersihkan(), gagal);
+          };
+          this.runGAS('simpanJadwal', [f], res => (res && res.success === false) ? gagal(res) : bersihkan(), gagal);
         },
 
         hapusJadwal(id) {
           if (this.deletingJadwal) return;
           if (!confirm('Yakin hapus jadwal ini?')) return;
           this.deletingJadwal = true;
-          this.runGAS(
-            'hapusJadwal',
-            [id],
-            (res) => {
+          const antre = [id, ...this.jadwalIdGabungan];
+          const gagal = (pesan) => {
+            this.deletingJadwal = false;
+            this.showToast('Gagal menghapus jadwal: ' + pesan, 'error');
+          };
+          const lanjut = () => {
+            const satu = antre.shift();
+            this.runGAS('hapusJadwal', [satu], (res) => {
+              if (res && res.success === false) return gagal(res.message || 'Terjadi kesalahan tidak diketahui');
+              this.jadwalList = this.jadwalList.filter(j => j.ID !== satu);
+              if (antre.length) return lanjut();
               this.deletingJadwal = false;
-              if (res && res.success === false) {
-                this.showToast('Gagal menghapus: ' + (res.message || 'Terjadi kesalahan tidak diketahui'), 'error');
-                return;
-              }
               this.showJadwalModal = false;
-              this.jadwalList = this.jadwalList.filter(j => j.ID !== id);
               this.showToast('Jadwal terhapus.');
-            },
-            (err) => {
-              this.deletingJadwal = false;
-              this.showToast('Gagal menghapus jadwal: ' + err.message, 'error');
-            }
-          );
+            }, (err) => gagal(err.message));
+          };
+          lanjut();
         },
 
         get uniqueKelasList() {
@@ -7474,7 +7550,49 @@ main .jr-mobile-list.space-y-3>:not([hidden])~:not([hidden]){margin-top:.375rem 
 .jr-mobile-list .jr-gap{margin-top:.625rem}
 .jr-mobile-list .jr-gap-pt{padding-top:.625rem}
 @media (min-width:1024px){.jr-desktop .lg-sm{font-size:.875rem;line-height:1.25rem}.jr-desktop .lg-xs{font-size:.75rem;line-height:1rem}}
-.jadwal-slot-btn{scroll-margin-top:60px}
+.jd-sel{height:1px}
+.jd-tumpuk{display:flex;flex-direction:column;gap:6px;height:100%;min-height:46px}
+.jd-tumpuk>.jadwal-slot-btn,.jd-tumpuk>.jadwal-slot-empty{flex:1 0 auto}
+.jd-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jd-hp{display:none}
+@media screen and (max-width:767px){
+.jd-pc{display:none !important}
+.jd-hp{display:block}
+.jd-seg{display:flex;background:#e2e8f0;border-radius:12px;padding:3px;margin-bottom:14px}
+.jd-seg button{flex:1;padding:9px;font-size:13px;font-weight:700;color:#64748b;border-radius:10px}
+.jd-seg button.on{background:#fff;color:#1976d2}
+.jd-tabs{display:flex;gap:6px;margin-bottom:16px}
+.jd-tab{flex:1;min-width:0;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:8px 0;position:relative}
+.jd-tab b{display:block;font-size:14px}.jd-tab span{font-size:10px;color:#94a3b8;white-space:nowrap}
+.jd-tab.on{background:#1976d2;border-color:#1976d2;color:#fff}.jd-tab.on span{color:#dbeafe}
+.jd-tab i{position:absolute;top:5px;right:7px;width:6px;height:6px;border-radius:3px;background:#fbbf24}
+.jd-row{display:flex;gap:8px;margin-bottom:10px}
+.jd-time{width:40px;flex:none;text-align:right;padding-top:12px}
+.jd-time b{display:block;font-size:13px}.jd-time span{font-size:11px;color:#94a3b8}
+.jd-isi{flex:1;min-width:0}
+.jd-card{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e2e8f0;border-left:5px solid #1976d2;border-radius:14px;padding:12px 14px}
+.jd-card strong{display:block;font-size:23px;margin-top:6px;line-height:1.2}
+.jd-mapel{display:block;font-size:13px;color:#64748b}
+.jd-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.jd-top em{font-style:normal;font-size:11px;font-weight:700;color:#1976d2;background:#e8f1fb;padding:3px 8px;border-radius:8px}
+.jd-top u{text-decoration:none;font-size:10px;font-weight:700}
+.jd-card.now{background:#16a34a;border-color:#15803d;color:#fff}
+.jd-card.now .jd-mapel{color:#dcfce7}.jd-card.now em{background:#dcfce7;color:#166534}
+.jd-prog{display:block;font-size:11px;margin-top:10px}
+.jd-bar{display:block;height:6px;border-radius:3px;background:#15803d;margin-bottom:5px;overflow:hidden}
+.jd-bar span{display:block;height:100%;background:#fff}
+.jd-kosong{border:1.5px dashed #cbd5e1;border-radius:14px;color:#94a3b8;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:8px}
+.jd-day{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:8px;margin-bottom:8px}
+.jd-day.td{border:2px solid #1976d2}
+.jd-dn{width:60px;flex:none;text-align:left;font-size:13px;font-weight:800;padding:12px 0}
+.jd-chips{flex:1;display:flex;flex-wrap:wrap;gap:6px}
+.jd-chip{flex:1;min-width:74px;background:#e8f1fb;border-radius:10px;padding:8px;color:#1976d2}
+.jd-chip b{display:block;font-size:15px}.jd-chip span{font-size:11px}
+.jd-chip.now{background:#16a34a;color:#fff}
+.jd-nihil{font-size:12px;color:#94a3b8;padding:10px 0}
+.jd-ruang{height:56px}
+.jd-fab{position:fixed;right:16px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:30;background:#1976d2;color:#fff;border-radius:999px;padding:13px 18px;font-weight:700;font-size:14px;box-shadow:0 8px 18px rgba(25,118,210,.4)}
+}
 html body .jadwal-slot-btn.jadwal-slot-aktif{background-color:#16a34a !important;border-color:#15803d !important;box-shadow:0 4px 12px -2px rgba(22,163,74,.45)}
 html body .jadwal-slot-btn.jadwal-slot-aktif:hover{background-color:#15803d !important}
 html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-kelas,html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-mapel{color:#fff !important}
@@ -8151,12 +8269,70 @@ html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-waktu-beda{background-
         <section x-show="menuActive === 'jadwal'" class="bg-white p-4 md:p-6 rounded-2xl shadow-sm border space-y-6">
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <h3 class="text-lg font-bold text-slate-900">Jadwal Mengajar Mingguan</h3>
+              <h3 class="text-lg font-bold text-slate-900">Jadwal Mengajar<span class="hidden md:inline"> Mingguan</span></h3>
               <p class="text-xs text-slate-400 font-medium mt-0.5">Hari ini: <span class="text-indigo-600 font-bold" x-text="getHariIni()"></span></p>
             </div>
-            <button @click="bukaFormJadwal()" class="w-full sm:w-auto px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 transition active:scale-[0.98]"><i data-lucide="plus" class="w-4 h-4"></i><span>Jadwal Baru</span></button>
+            <button @click="bukaFormJadwal()" class="jd-pc w-full sm:w-auto px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 transition active:scale-[0.98]"><i data-lucide="plus" class="w-4 h-4"></i><span>Jadwal Baru</span></button>
           </div>
-          <div id="jadwalScroll" class="overflow-auto rounded-xl border border-slate-200 relative max-h-[65vh]">
+          <!-- Tampilan HP -->
+          <div class="jd-hp">
+            <div class="jd-seg">
+              <button type="button" @click="jadwalMode = 'harian'" :class="jadwalMode === 'harian' ? 'on' : ''">Harian</button>
+              <button type="button" @click="jadwalMode = 'mingguan'" :class="jadwalMode === 'mingguan' ? 'on' : ''">Mingguan</button>
+            </div>
+
+            <div x-show="jadwalMode === 'harian'">
+              <div class="jd-tabs">
+                <template x-for="hari in ['Senin','Selasa','Rabu','Kamis','Jumat']" :key="hari">
+                  <button type="button" class="jd-tab" :class="jadwalHari === hari ? 'on' : ''" @click="jadwalHari = hari">
+                    <b x-text="hari.slice(0, 3)"></b>
+                    <span x-text="blokHari(hari).length + ' kelas'"></span>
+                    <i x-show="hari === getHariIni()"></i>
+                  </button>
+                </template>
+              </div>
+              <template x-for="b in linimasaJadwal" :key="b.key">
+                <div class="jd-row">
+                  <div class="jd-time"><b x-text="b.mulai"></b><span x-text="b.selesai"></span></div>
+                  <div class="jd-isi">
+                    <template x-if="b.kosong"><div class="jd-kosong" x-text="b.teks"></div></template>
+                    <template x-if="!b.kosong">
+                      <button type="button" class="jd-card" :class="slotJadwalAktif(jadwalHari, b.Waktu) ? 'now' : ''" @click="bukaFormJadwal(b)">
+                        <span class="jd-top"><em x-text="'Jam ke ' + b.label"></em><u x-show="slotJadwalAktif(jadwalHari, b.Waktu)">Sedang berlangsung</u></span>
+                        <strong x-text="b.Kelas"></strong>
+                        <span class="jd-mapel" x-text="b.MataPelajaran || '\u2014'"></span>
+                        <span class="jd-prog" x-show="slotJadwalAktif(jadwalHari, b.Waktu)">
+                          <span class="jd-bar"><span :style="'width:' + persenJadwal(b) + '%'"></span></span>
+                          <span x-text="sisaJadwal(b)"></span>
+                        </span>
+                      </button>
+                    </template>
+                  </div>
+                </div>
+              </template>
+              <div class="jd-kosong" x-show="!linimasaJadwal.length" x-text="'Tidak ada jadwal mengajar hari ' + jadwalHari"></div>
+            </div>
+
+            <div x-show="jadwalMode === 'mingguan'">
+              <template x-for="hari in ['Senin','Selasa','Rabu','Kamis','Jumat']" :key="hari">
+                <div class="jd-day" :class="hari === getHariIni() ? 'td' : ''">
+                  <button type="button" class="jd-dn" x-text="hari" @click="jadwalHari = hari; jadwalMode = 'harian'"></button>
+                  <div class="jd-chips">
+                    <template x-for="b in blokHari(hari)" :key="b.key">
+                      <button type="button" class="jd-chip" :class="slotJadwalAktif(hari, b.Waktu) ? 'now' : ''" @click="bukaFormJadwal(b)">
+                        <b x-text="b.Kelas"></b><span x-text="'Jam ' + b.label"></span>
+                      </button>
+                    </template>
+                    <span class="jd-nihil" x-show="!blokHari(hari).length">Tidak ada jadwal</span>
+                  </div>
+                </div>
+              </template>
+            </div>
+            <div class="jd-ruang"></div>
+            <button type="button" class="jd-fab" @click="bukaFormJadwal()">+ Jadwal Baru</button>
+          </div>
+
+          <div id="jadwalScroll" class="jd-pc overflow-auto rounded-xl border border-slate-200 relative max-h-[65vh]">
             <table class="w-full text-left text-sm min-w-[820px] md:min-w-0 border-collapse">
               <thead class="bg-slate-50 text-slate-500 uppercase text-[11px] font-bold tracking-wider sticky top-0 z-20">
                 <tr>
@@ -8167,25 +8343,23 @@ html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-waktu-beda{background-
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                <template x-for="row in gridJadwal" :key="row.JamKe + '-' + row.Waktu">
-                  <tr class="hover:bg-slate-50/70 transition-colors">
+                <template x-for="row in gridJadwal" :key="row.key">
+                  <tr>
                     <td class="px-3 py-3 text-center border-r border-slate-100">
-                      <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 font-extrabold text-xs" x-text="row.JamKe"></span>
+                      <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 font-extrabold text-xs" x-text="row.label"></span>
                     </td>
-                    <template x-for="hari in ['Senin','Selasa','Rabu','Kamis','Jumat']" :key="hari">
-                      <td class="px-2 py-2.5 text-center align-middle" :class="hari === getHariIni() ? 'jadwal-col-today' : ''">
-                        <template x-if="row[hari]">
-                          <button @click="bukaFormJadwal(row[hari])" class="jadwal-slot-btn" :class="slotJadwalAktif(hari, row[hari].Waktu || row.Waktu) ? 'jadwal-slot-aktif' : ''" :data-jadwal-aktif="slotJadwalAktif(hari, row[hari].Waktu || row.Waktu) ? '1' : null" :title="row[hari].MataPelajaran || ''">
-                            <span class="jadwal-slot-kelas" x-text="row[hari].Kelas"></span>
-                            <span class="jadwal-slot-mapel" x-text="row[hari].MataPelajaran || '\u2014'"></span>
-                            <span class="jadwal-slot-waktu-beda" x-text="row[hari].Waktu || row.Waktu"></span>
-                          </button>
-                        </template>
-                        <template x-if="!row[hari]">
-                          <div class="jadwal-slot-empty">
-                            <span class="text-[11px] font-medium">-</span>
-                          </div>
-                        </template>
+                    <template x-for="c in row.cells" :key="c.key">
+                      <td class="jd-sel px-2 py-2.5 text-center align-middle" :rowspan="c.span" :class="c.hari === getHariIni() ? 'jadwal-col-today' : ''">
+                        <div class="jd-tumpuk">
+                          <template x-for="b in c.blok" :key="b.key">
+                            <button @click="bukaFormJadwal(b)" class="jadwal-slot-btn" :class="slotJadwalAktif(c.hari, b.Waktu) ? 'jadwal-slot-aktif' : ''" :title="b.MataPelajaran || ''">
+                              <span class="jadwal-slot-kelas" x-text="b.Kelas"></span>
+                              <span class="jadwal-slot-mapel" x-text="b.MataPelajaran || '\u2014'"></span>
+                              <span class="jadwal-slot-waktu-beda" x-show="b.Waktu" x-text="b.Waktu"></span>
+                            </button>
+                          </template>
+                          <div class="jadwal-slot-empty" x-show="!c.blok.length"><span class="text-[11px] font-medium">-</span></div>
+                        </div>
                       </td>
                     </template>
                   </tr>
@@ -8200,9 +8374,9 @@ html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-waktu-beda{background-
             <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 mobile-bottom-sheet shadow-2xl overflow-y-auto max-h-[90vh] md:max-h-[85vh] custom-scrollbar">
               <h4 class="text-lg font-bold text-slate-900" x-text="jadwalForm.ID ? 'Ubah Informasi KBM' : 'Tambah Jadwal Baru'"></h4>
               <div class="space-y-3">
-                <div><label class="text-xs font-semibold text-slate-500">Hari</label><select x-model="jadwalForm.Hari" class="w-full px-3 py-2 border rounded-xl mt-1 text-base bg-white"><option value="Senin">Senin</option><option value="Selasa">Selasa</option><option value="Rabu">Rabu</option><option value="Kamis">Kamis</option><option value="Jumat">Jumat</option></select></div>
-                <div><label class="text-xs font-semibold text-slate-500">Jam Ke</label><input type="text" x-model="jadwalForm.JamKe" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></div>
-                <div><label class="text-xs font-semibold text-slate-500">Waktu</label><input type="text" x-model="jadwalForm.Waktu" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></div>
+                <div><label class="text-xs font-semibold text-slate-500">Hari</label><select x-model="jadwalForm.Hari" @change="ubahJamJadwal()" class="w-full px-3 py-2 border rounded-xl mt-1 text-base bg-white"><option value="Senin">Senin</option><option value="Selasa">Selasa</option><option value="Rabu">Rabu</option><option value="Kamis">Kamis</option><option value="Jumat">Jumat</option></select></div>
+                <div class="jd-duo"><div><label class="text-xs font-semibold text-slate-500">Dari jam ke</label><select x-model.number="jadwalDari" @change="ubahJamJadwal()" class="w-full px-3 py-2 border rounded-xl mt-1 text-base bg-white"><template x-for="n in 12" :key="n"><option :value="n" :selected="n === jadwalDari" x-text="n"></option></template></select></div><div><label class="text-xs font-semibold text-slate-500">Sampai jam ke</label><select x-model.number="jadwalSampai" @change="ubahJamJadwal()" class="w-full px-3 py-2 border rounded-xl mt-1 text-base bg-white"><template x-for="n in 12" :key="n"><option :value="n" :selected="n === jadwalSampai" x-text="n"></option></template></select></div></div>
+                <div><label class="text-xs font-semibold text-slate-500">Waktu</label><input type="text" x-model="jadwalForm.Waktu" placeholder="07:00 - 08:30" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></div>
                 <div><label class="text-xs font-semibold text-slate-500">Kelas</label><input type="text" x-model="jadwalForm.Kelas" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></div>
                 <div><label class="text-xs font-semibold text-slate-500">Mata Pelajaran</label><input type="text" x-model="jadwalForm.MataPelajaran" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></div>
                 <div><label class="text-xs font-semibold text-slate-500">Keterangan</label><input type="text" x-model="jadwalForm.Keterangan" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></div>
