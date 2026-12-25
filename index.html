@@ -3718,7 +3718,7 @@
           });
           blok.forEach(b => {
             const awal = this._ambilJamAwalTeks(b.items[0].Waktu), akhir = this._ambilJamAkhirTeks(b.items[b.items.length - 1].Waktu);
-            b.mulai = awal; b.selesai = akhir !== awal ? akhir : '';
+            b.mulai = awal.replace('.', ':'); b.selesai = akhir !== awal ? akhir.replace('.', ':') : '';
             b.Waktu = b.items.length === 1 ? (b.items[0].Waktu || '') : (awal && akhir ? awal + ' - ' + akhir : '');
             b.label = b.lo === null ? String(b.items[0].JamKe || '-') : (b.lo === b.hi ? String(b.lo) : b.lo + '-' + b.hi);
           });
@@ -7558,50 +7558,56 @@ main .jr-mobile-list.space-y-3>:not([hidden])~:not([hidden]){margin-top:.375rem 
 @media screen and (max-width:767px){
 .jd-pc{display:none !important}
 .jd-hp{display:block}
-.jd-seg{display:flex;background:#e2e8f0;border-radius:12px;padding:3px;margin-bottom:14px}
+.jd-seg{display:flex;background:#f1f5f9;border-radius:12px;padding:3px;margin-bottom:14px}
 .jd-seg button{flex:1;padding:9px;font-size:13px;font-weight:700;color:#64748b;border-radius:10px}
-.jd-seg button.on{background:#fff;color:#1976d2}
+.jd-seg button.on{background:#fff;color:#2563eb;box-shadow:0 1px 3px rgba(15,23,42,.12)}
 .jd-tabs{display:flex;gap:6px;margin-bottom:16px}
-.jd-tab{flex:1;min-width:0;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:8px 0;position:relative}
+.jd-tab{flex:1;min-width:0;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:8px 0;position:relative;color:#0f172a}
 .jd-tab b{display:block;font-size:14px}.jd-tab span{font-size:10px;color:#94a3b8;white-space:nowrap}
-.jd-tab.on{background:#1976d2;border-color:#1976d2;color:#fff}.jd-tab.on span{color:#dbeafe}
-.jd-tab i{position:absolute;top:5px;right:7px;width:6px;height:6px;border-radius:3px;background:#fbbf24}
-.jd-row{display:flex;gap:8px;margin-bottom:10px}
-.jd-time{width:40px;flex:none;text-align:right;padding-top:12px}
+.jd-tab.on{background:#2563eb;border-color:#2563eb;color:#fff}.jd-tab.on span{color:#dbeafe}
+.jd-tab i{position:absolute;top:5px;right:7px;width:6px;height:6px;border-radius:3px;background:#93c5fd}
+.jd-row{display:flex;gap:8px;margin-bottom:8px}
+.jd-time{width:40px;flex:none;text-align:right;padding-top:12px;font-variant-numeric:tabular-nums}
 .jd-time b{display:block;font-size:13px}.jd-time span{font-size:11px;color:#94a3b8}
 .jd-isi{flex:1;min-width:0}
-.jd-card{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e2e8f0;border-left:5px solid #1976d2;border-radius:14px;padding:12px 14px}
+.jd-card{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:12px 14px;color:#0f172a}
 .jd-card strong{display:block;font-size:23px;margin-top:6px;line-height:1.2}
 .jd-mapel{display:block;font-size:13px;color:#64748b}
 .jd-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
-.jd-top em{font-style:normal;font-size:11px;font-weight:700;color:#1976d2;background:#e8f1fb;padding:3px 8px;border-radius:8px}
+.jd-top em{font-style:normal;font-size:11px;font-weight:700;color:#475569;background:#f1f5f9;padding:3px 8px;border-radius:8px}
 .jd-top u{text-decoration:none;font-size:10px;font-weight:700}
-.jd-card.now{background:#16a34a;border-color:#15803d;color:#fff}
-.jd-card.now .jd-mapel{color:#dcfce7}.jd-card.now em{background:#dcfce7;color:#166534}
+.jd-card.now{background:#eff6ff;border-color:#2563eb;color:#2563eb}
+.jd-card.now .jd-mapel{color:#2563eb}.jd-card.now em{background:#fff;color:#2563eb}
 .jd-prog{display:block;font-size:11px;margin-top:10px}
-.jd-bar{display:block;height:6px;border-radius:3px;background:#15803d;margin-bottom:5px;overflow:hidden}
-.jd-bar span{display:block;height:100%;background:#fff}
-.jd-kosong{border:1.5px dashed #cbd5e1;border-radius:14px;color:#94a3b8;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:8px}
-.jd-day{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:8px;margin-bottom:8px}
-.jd-day.td{border:2px solid #1976d2}
-.jd-dn{width:60px;flex:none;text-align:left;font-size:13px;font-weight:800;padding:12px 0}
-.jd-chips{flex:1;display:flex;flex-wrap:wrap;gap:6px}
-.jd-chip{flex:1;min-width:74px;background:#e8f1fb;border-radius:10px;padding:8px;color:#1976d2}
-.jd-chip b{display:block;font-size:15px}.jd-chip span{font-size:11px}
-.jd-chip.now{background:#16a34a;color:#fff}
-.jd-nihil{font-size:12px;color:#94a3b8;padding:10px 0}
+.jd-bar{display:block;height:6px;border-radius:3px;background:#dbeafe;margin-bottom:5px;overflow:hidden}
+.jd-bar span{display:block;height:100%;background:#2563eb}
+.jd-kosong{border:1.5px dashed #e2e8f0;border-radius:14px;color:#94a3b8;font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:8px}
+/* Mingguan: satu kelas satu baris */
+.jd-day{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:1px 12px;margin-bottom:4px}
+.jd-day.td{border-color:#2563eb}
+.jd-dn{width:52px;flex:none;text-align:left;font-size:13px;font-weight:800;color:#0f172a;padding:4px 0}
+.jd-day.td .jd-dn{color:#2563eb}
+.jd-chips{flex:1;min-width:0;display:flex;flex-direction:column}
+.jd-chip{display:grid;grid-template-columns:44px minmax(0,1fr) 100px;column-gap:6px;align-items:center;width:100%;text-align:left;padding:4px 0 4px 8px;border-top:1px solid #f1f5f9;color:#1e293b;font-size:14px;font-weight:600}
+.jd-chips>template+.jd-chip{border-top:0}
+.jd-chip b,.jd-chip>span,.jd-chip .jd-jam small{display:block;font-size:14px;font-weight:600;line-height:20px;white-space:nowrap}
+.jd-chip>span{text-align:center}
+.jd-chip .jd-jam{grid-column:3;text-align:right}
+.jd-chip.now{background:#eff6ff;border-radius:10px;color:#2563eb}
+.jd-nihil{font-size:12px;color:#94a3b8;line-height:20px;padding:5px 0}
 .jd-ruang{height:56px}
-.jd-day{padding:6px;margin-bottom:6px}
-.jd-chip{padding:7px 4px;line-height:1.3}
-.jd-chip b,.jd-chip>span{display:inline}.jd-chip>span{margin-left:6px}
-.jd-jam{margin-top:2px;line-height:1.2}
-.jd-jam small{font-size:11px;font-weight:700;background:#fef3c7;color:#b45309;border-radius:999px;padding:2px 7px;white-space:nowrap}
-.jd-fab{position:fixed;right:16px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:30;background:#1976d2;color:#fff;border-radius:999px;padding:13px 18px;font-weight:700;font-size:14px;box-shadow:0 8px 18px rgba(25,118,210,.4)}
+.jd-fab{position:fixed;right:16px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:30;background:#2563eb;color:#fff;border-radius:999px;padding:13px 18px;font-weight:700;font-size:14px;box-shadow:0 8px 18px rgba(37,99,235,.35)}
 }
-html body .jadwal-slot-btn.jadwal-slot-aktif{background-color:#16a34a !important;border-color:#15803d !important;box-shadow:0 4px 12px -2px rgba(22,163,74,.45)}
-html body .jadwal-slot-btn.jadwal-slot-aktif:hover{background-color:#15803d !important}
-html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-kelas,html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-mapel{color:#fff !important}
-html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-waktu-beda{background-color:#dcfce7 !important;color:#166534 !important}
+#jadwalScroll .jadwal-slot-btn{background:#fff !important;border:1px solid #e5e7eb !important}
+#jadwalScroll .jadwal-slot-btn:hover{border-color:#2563eb !important}
+html body #jadwalScroll .jadwal-slot-kelas{color:#1e293b !important;font-size:14px;font-weight:600}
+html body #jadwalScroll .jadwal-slot-mapel{color:#94a3b8 !important}
+#jadwalScroll .jadwal-slot-waktu-beda{background:transparent;color:#475569;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+#jadwalScroll td span.rounded-lg{background:#f1f5f9 !important;color:#475569 !important}
+html body #jadwalScroll td.jadwal-col-today{background:#f8fafc !important}
+html body #jadwalScroll th.jadwal-col-today-th{background:#2563eb !important}
+html body #jadwalScroll .jadwal-slot-btn.jadwal-slot-aktif{background:#eff6ff !important;border-color:#2563eb !important}
+html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-mapel,.jadwal-slot-waktu-beda){color:#2563eb !important}
 </style>
 </head>
 <body class="bg-[#f8fafc] text-slate-800" x-data="appState()" x-on:siagu-terkirim.window="fetchAllData(); fetchSesiNilai(); fetchRekapAbsenMapel()">
@@ -8326,7 +8332,7 @@ html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-waktu-beda{background-
                     <template x-for="b in blokHari(hari)" :key="b.key">
                       <button type="button" class="jd-chip" :class="slotJadwalAktif(hari, b.Waktu) ? 'now' : ''" @click="bukaFormJadwal(b)">
                         <b x-text="b.Kelas"></b><span x-text="'Jam ' + b.label"></span>
-                        <div class="jd-jam" x-show="b.Waktu"><small x-text="b.Waktu"></small></div>
+                        <div class="jd-jam" x-show="b.Waktu"><small x-text="String(b.Waktu).replace(/\./g, ':')"></small></div>
                       </button>
                     </template>
                     <span class="jd-nihil" x-show="!blokHari(hari).length">Tidak ada jadwal</span>
@@ -8361,7 +8367,7 @@ html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-waktu-beda{background-
                             <button @click="bukaFormJadwal(b)" class="jadwal-slot-btn" :class="slotJadwalAktif(c.hari, b.Waktu) ? 'jadwal-slot-aktif' : ''" :title="b.MataPelajaran || ''">
                               <span class="jadwal-slot-kelas" x-text="b.Kelas"></span>
                               <span class="jadwal-slot-mapel" x-text="b.MataPelajaran || '\u2014'"></span>
-                              <span class="jadwal-slot-waktu-beda" x-show="b.Waktu" x-text="b.Waktu"></span>
+                              <span class="jadwal-slot-waktu-beda" x-show="b.Waktu" x-text="String(b.Waktu).replace(/\./g, ':')"></span>
                             </button>
                           </template>
                           <div class="jadwal-slot-empty" x-show="!c.blok.length"><span class="text-[11px] font-medium">-</span></div>
