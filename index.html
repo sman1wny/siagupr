@@ -7591,6 +7591,11 @@ main .jr-mobile-list.space-y-3>:not([hidden])~:not([hidden]){margin-top:.375rem 
 .jd-chip.now{background:#16a34a;color:#fff}
 .jd-nihil{font-size:12px;color:#94a3b8;padding:10px 0}
 .jd-ruang{height:56px}
+.jd-day{padding:6px;margin-bottom:6px}
+.jd-chip{padding:7px 4px;line-height:1.3}
+.jd-chip b,.jd-chip>span{display:inline}.jd-chip>span{margin-left:6px}
+.jd-jam{margin-top:2px;line-height:1.2}
+.jd-jam small{font-size:11px;font-weight:700;background:#fef3c7;color:#b45309;border-radius:999px;padding:2px 7px;white-space:nowrap}
 .jd-fab{position:fixed;right:16px;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:30;background:#1976d2;color:#fff;border-radius:999px;padding:13px 18px;font-weight:700;font-size:14px;box-shadow:0 8px 18px rgba(25,118,210,.4)}
 }
 html body .jadwal-slot-btn.jadwal-slot-aktif{background-color:#16a34a !important;border-color:#15803d !important;box-shadow:0 4px 12px -2px rgba(22,163,74,.45)}
@@ -8321,6 +8326,7 @@ html body .jadwal-slot-btn.jadwal-slot-aktif .jadwal-slot-waktu-beda{background-
                     <template x-for="b in blokHari(hari)" :key="b.key">
                       <button type="button" class="jd-chip" :class="slotJadwalAktif(hari, b.Waktu) ? 'now' : ''" @click="bukaFormJadwal(b)">
                         <b x-text="b.Kelas"></b><span x-text="'Jam ' + b.label"></span>
+                        <div class="jd-jam" x-show="b.Waktu"><small x-text="b.Waktu"></small></div>
                       </button>
                     </template>
                     <span class="jd-nihil" x-show="!blokHari(hari).length">Tidak ada jadwal</span>
