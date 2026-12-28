@@ -395,6 +395,7 @@
         quickMenuDragY: 0,
         quickMenuTouchStartY: 0,
         absenMapelTab: 'input', 
+        scanGerbang: { tanggal: '', data: {}, adaScan: false, pesan: '' },
         config: {},
         loginForm: { username: '', password: '' },
         loginMode: 'guru', // 'guru' | 'siswa' — dipilih lewat toggle di layar login
@@ -656,6 +657,7 @@
           this.$watch('subWaliActive', () => this.updateIcons());
           this.$watch('subOsisActive', () => this.updateIcons());
           this.$watch('absenMapelTab', () => this.updateIcons());
+          this.$watch('absenMapelSesi.Tanggal', () => this.muatScanGerbang());
           this.$watch('loading', () => this.updateIcons());
           this.$watch('quickMenuOpen', () => this.updateIcons());
           this.$watch('showKalenderModal', () => this.updateIcons());
@@ -4720,18 +4722,49 @@
           if (v) this.jurnalForm.JamKe = v;
         },
 
+        // ===== Scan Presensi Gerbang (hanya informasi, tidak mengubah status kehadiran) =====
+        muatScanGerbang() {
+          const tanggal = this.absenMapelSesi.Tanggal;
+          if (!tanggal) return;
+          this.scanGerbang = { tanggal: tanggal, data: {}, adaScan: false, pesan: 'Mengambil data scan gerbang...' };
+          const gagal = pesan => { if (this.scanGerbang.tanggal === tanggal) this.scanGerbang.pesan = pesan; };
+          this.runGAS('getScanGerbang', [tanggal], res => {
+            if (this.absenMapelSesi.Tanggal !== tanggal) return;
+            if (!res || !res.success) return gagal((res && res.message) || 'Data gerbang tidak bisa dibaca.');
+            this.scanGerbang = { tanggal: tanggal, data: res.data, adaScan: res.adaScan, pesan: res.adaScan ? '' : 'Belum ada scan gerbang pada tanggal ini.' };
+          }, () => gagal('Data gerbang tidak termuat. Absensi tetap bisa diisi.'));
+        },
+
+        infoGerbang(nis) {
+          const g = this.scanGerbang;
+          if (g.tanggal !== this.absenMapelSesi.Tanggal) return { jenis: 'kosong', teks: '' };
+          const d = g.data[String(nis).trim()] || {};
+          if (d.jam) {
+            const jam = d.jam.replace(':', '.');
+            if (this.absenMapelSesi.Kehadiran[nis] === 'A') return { jenis: 'bolos', teks: 'Scan ' + jam + ', Alpa di kelas' };
+            return d.telat ? { jenis: 'telat', teks: 'Terlambat ' + jam } : { jenis: 'ok', teks: 'Scan ' + jam };
+          }
+          if (d.izin) return { jenis: 'izin', teks: d.izin };
+          return g.adaScan ? { jenis: 'kosong', teks: 'Tidak scan' } : { jenis: 'kosong', teks: '' };
+        },
+
+        get jumlahBolos() {
+          return this.siswaKelasTerpilih.filter(s => this.infoGerbang(s.NIS).jenis === 'bolos').length;
+        },
+
         pilihKelasAbsenMapel() {
           this.absenMapelSesi.ID = '';
           this.riwayatMapelTanggal = ''; this.riwayatMapelBulan = ''; this.riwayatMapelDetailID = '';
           this.siswaKelasTerpilih = this.siswaList.filter(s => s.Kelas === this.absenMapelSesi.Kelas && (s.Status || 'Aktif') === 'Aktif');
           this.absenMapelSesi.Kehadiran = {};
-          this.absenMapelSesi.Tanggal = new Date().toISOString().substring(0, 10);
+          this.absenMapelSesi.Tanggal = new Date().toLocaleDateString('en-CA');
           this.absenMapelSesi.JamKe = '1-2';
           this.absenMapelSesi.Materi = '';
           this.absenMapelSesi.Status = 'Tuntas';
           this.absenMapelSesi.Keterangan = '';
           this.siswaKelasTerpilih.forEach(s => { this.absenMapelSesi.Kehadiran[s.NIS] = 'H'; });
           this.isiJamKeAbsenOtomatis();
+          this.muatScanGerbang();
           this.fetchRekapAbsenMapel();
           this.fetchCatatanMapel();
           this.fetchKelompokBelajar();
@@ -7468,6 +7501,24 @@ html{-webkit-tap-highlight-color:transparent}button,a{touch-action:manipulation}
   html body .tabel-hadir .touch-radio:checked + .lbl-hp{font-weight:800}
 }
 </style>
+<style id="scan-gerbang">
+.sg-peringatan{background:#fde8e8;color:#a61b1b;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700}
+.sg-daftar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:4px;padding:4px;max-height:65vh;overflow:auto;align-content:start}
+.sg-baris{display:flex;align-items:center;gap:8px;min-height:50px;padding:4px 8px;border:1px solid #e2e8f0;border-radius:10px;background:#fff;color:#0f172a}
+.sg-baris.sg-bolos{background:#fde8e8;border-color:#b91c1c}
+.sg-siswa{flex:1;min-width:0}
+.sg-nama{font-size:13px;font-weight:700;line-height:1.25}
+.sg-info{font-size:11px;color:#64748b}
+.sg-ok .sg-info b{color:#0b6b40}.sg-telat .sg-info b{color:#7a4f00}.sg-izin .sg-info b{color:#075e8c}.sg-bolos .sg-info b{color:#a61b1b}
+.sg-pilihan{display:flex;gap:4px;flex:none}
+.sg-pilihan label{position:relative;cursor:pointer}
+.sg-pilihan input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.sg-pilihan span{display:flex;align-items:center;justify-content:center;width:34px;height:36px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;font-weight:800;color:#475569;background:#fff}
+.sg-pilihan input:checked+span{color:#fff;border-color:transparent}
+.sg-H input:checked+span{background:#047857}.sg-S input:checked+span{background:#b45309}.sg-I input:checked+span{background:#1d4ed8}.sg-A input:checked+span{background:#b91c1c}
+.sg-pilihan input:focus-visible+span{outline:2px solid #4f46e5;outline-offset:1px}
+@media (min-width:768px){.sg-pilihan span{width:40px;height:40px}}
+</style>
 <style id="padat-hp">
 /* Tampilan HP (<768px): jarak antar kartu dirapatkan dan kartu dashboard dibuat lebih ringkas. Tablet/komputer tidak berubah. */
 @media (max-width:767px){
@@ -8631,24 +8682,22 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
                     <button @click="setSemuaAbsenMapel('A')" class="text-xs py-1.5 px-3 bg-rose-100 text-rose-800 rounded-lg font-bold">Alpa Semua</button>
                   </div>
                 </div>
-                <div class="overflow-auto border rounded-xl relative max-h-[65vh]">
-                  <table class="tabel-hadir w-full text-left text-sm min-w-[500px] md:min-w-0">
-                    <thead class="bg-slate-100 text-slate-700 uppercase font-bold text-[11px] sticky top-0 z-20">
-                      <tr><th class="px-4 py-3 w-16 text-center bg-slate-100">NIS</th><th class="px-4 py-3 sticky-col-1 bg-slate-100 text-left">Nama</th><th class="text-center w-12 bg-slate-100">H</th><th class="text-center w-12 bg-slate-100">S</th><th class="text-center w-12 bg-slate-100">I</th><th class="text-center w-12 bg-slate-100">A</th></tr>
-                    </thead>
-                    <tbody class="divide-y bg-white">
-                      <template x-for="siswa in siswaKelasTerpilih" :key="siswa.NIS">
-                        <tr>
-                          <td class="px-4 py-3 text-xs font-semibold text-center" x-text="siswa.NIS"></td>
-                          <td class="px-4 py-3 font-bold text-slate-900 sticky-col-1 text-left bg-white" x-text="siswa.Nama"></td>
-                          <td class="text-center py-3"><label class="opsi-hadir"><input type="radio" :name="'absen-' + siswa.NIS" value="H" x-model="absenMapelSesi.Kehadiran[siswa.NIS]" class="touch-radio"><span class="lbl-hp lbl-h">H</span></label></td>
-                          <td class="text-center py-3"><label class="opsi-hadir"><input type="radio" :name="'absen-' + siswa.NIS" value="S" x-model="absenMapelSesi.Kehadiran[siswa.NIS]" class="touch-radio touch-radio-s"><span class="lbl-hp lbl-s">S</span></label></td>
-                          <td class="text-center py-3"><label class="opsi-hadir"><input type="radio" :name="'absen-' + siswa.NIS" value="I" x-model="absenMapelSesi.Kehadiran[siswa.NIS]" class="touch-radio touch-radio-i"><span class="lbl-hp lbl-i">I</span></label></td>
-                          <td class="text-center py-3"><label class="opsi-hadir"><input type="radio" :name="'absen-' + siswa.NIS" value="A" x-model="absenMapelSesi.Kehadiran[siswa.NIS]" class="touch-radio touch-radio-a"><span class="lbl-hp lbl-a">A</span></label></td>
-                        </tr>
-                      </template>
-                    </tbody>
-                  </table>
+                <p x-show="scanGerbang.pesan" x-cloak class="text-xs font-semibold text-slate-500" x-text="scanGerbang.pesan"></p>
+                <div x-show="jumlahBolos > 0" x-cloak role="status" class="sg-peringatan" x-text="jumlahBolos + ' siswa sudah scan gerbang tetapi Alpa di kelas'"></div>
+                <div class="sg-daftar border rounded-xl">
+                  <template x-for="siswa in siswaKelasTerpilih" :key="siswa.NIS">
+                    <div class="sg-baris" :class="'sg-' + infoGerbang(siswa.NIS).jenis">
+                      <div class="sg-siswa">
+                        <div class="sg-nama" x-text="siswa.Nama"></div>
+                        <div class="sg-info"><span x-text="siswa.NIS"></span> <b x-text="infoGerbang(siswa.NIS).teks"></b></div>
+                      </div>
+                      <div class="sg-pilihan" role="radiogroup" :aria-label="'Kehadiran ' + siswa.Nama">
+                        <template x-for="k in ['H','S','I','A']" :key="k">
+                          <label :class="'sg-' + k"><input type="radio" :name="'absen-' + siswa.NIS" :value="k" x-model="absenMapelSesi.Kehadiran[siswa.NIS]"><span x-text="k"></span></label>
+                        </template>
+                      </div>
+                    </div>
+                  </template>
                 </div>
                 <div class="flex justify-end"><button @click="simpanAbsenSesiMapel()" :disabled="savingAbsenSesiMapel" class="w-full sm:w-auto px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-70">
                   <span x-show="savingAbsenSesiMapel" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
