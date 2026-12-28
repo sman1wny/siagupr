@@ -7159,7 +7159,7 @@
        dibanding Chrome/Android, sehingga di kolom grid yang sempit (mis. rentang layar tablet)
        field tanggal terlihat menempel/berhimpitan dengan field sebelahnya. Kunci lebar minimum
        agar tidak pernah menyusut di bawah ambang nyaman ini. */
-    input[type="date"] { min-width: 132px; }
+    input[type="date"]:not(.w-full) { min-width: 132px; }
 
     /* Perkecil ukuran font khusus di iPad & HP (<1024px) — field input/select/textarea
        SENGAJA DIKECUALIKAN dan tetap 16px, karena Safari iOS/iPadOS otomatis melakukan
@@ -7532,6 +7532,26 @@ html{-webkit-tap-highlight-color:transparent}button,a{touch-action:manipulation}
   .sg-form>div{min-width:0}
   html body .sg-form input:not([type=checkbox]),html body .sg-form select{display:block;width:100%;min-width:0;max-width:100%;height:48px;box-sizing:border-box}
   html body .sg-form input[type=date]{-webkit-appearance:none;appearance:none;line-height:46px;padding-top:0;padding-bottom:0}
+}
+</style>
+<style id="rapi-tanggal">
+/* Semua field tanggal/bulan: seragam dengan field lain (terutama Safari iPad/iPhone) */
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;box-sizing:border-box;max-width:100%;background-color:#fff;text-align:left}
+input[type=date].w-full{min-width:0;display:block}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.5em}
+input[type=date].py-2,input[type=month].py-2{height:42px;padding-top:0;padding-bottom:0}
+input[type=date].py-2.text-sm{height:38px}
+input[type=date].py-2\.5{height:46px;padding-top:0;padding-bottom:0}
+input[type=date].py-1\.5,input[type=month].py-1\.5{height:30px;padding-top:0;padding-bottom:0}
+select.py-2{height:42px}
+select.py-2.text-sm{height:38px}
+/* HP: tanggal berdampingan dengan field pendek di sebelahnya */
+.sg-dua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;align-items:end}
+@media (max-width:639px){
+  .sg-nilai{grid-template-columns:minmax(0,2fr) minmax(0,3fr)!important}
+  .sg-dua-hp{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:end}
+  .sg-dua-hp>div{min-width:0}
+  .sg-dua-hp>.sg-penuh{grid-column:1/-1}
 }
 </style>
 <style id="padat-hp">
@@ -8313,8 +8333,10 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
             <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 mobile-bottom-sheet shadow-2xl overflow-y-auto max-h-[90vh] md:max-h-[85vh] custom-scrollbar">
               <h4 class="text-lg font-bold text-slate-900" x-text="kalenderForm.ID ? 'Edit Kegiatan' : 'Tambah Kegiatan'"></h4>
               <div class="space-y-3">
+<div class="sg-dua">
                 <div><label class="text-xs font-semibold text-slate-500">Tanggal Mulai</label><input type="date" x-model="kalenderForm.Tanggal" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></div>
-                <div><label class="text-xs font-semibold text-slate-500">Tanggal Selesai <span class="font-normal text-slate-400">(opsional, untuk rentang)</span></label><input type="date" x-model="kalenderForm.TanggalSelesai" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></div>
+                <div><label class="text-xs font-semibold text-slate-500">Tanggal Selesai <span class="font-normal text-slate-400">(opsional)</span></label><input type="date" x-model="kalenderForm.TanggalSelesai" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></div>
+</div>
                 <div><label class="text-xs font-semibold text-slate-500">Kegiatan</label><input type="text" x-model="kalenderForm.Kegiatan" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></div>
                 <div><label class="text-xs font-semibold text-slate-500">Deskripsi</label><textarea x-model="kalenderForm.Deskripsi" rows="3" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></textarea></div>
                 <div>
@@ -8609,7 +8631,7 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
             <p class="text-xs text-slate-500">Pilih kelas, lengkapi data pertemuan (otomatis tercatat juga sebagai Jurnal Mengajar), lalu input status presensi.</p>
           </div>
           <!-- STRUKTUR GRID 12 KOLOM -->
-          <div class="sg-form grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 p-4 bg-slate-50 rounded-2xl border">
+          <div class="sg-form sg-dua-hp grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 p-4 bg-slate-50 rounded-2xl border">
             <div class="lg:col-span-3">
               <label class="block text-xs font-bold text-slate-500">Tanggal</label>
               <input type="date" x-model="absenMapelSesi.Tanggal" @change="if (!absenMapelSesi.ID) isiJamKeAbsenOtomatis()" class="w-full px-3 py-2 border rounded-xl bg-white text-base mt-1">
@@ -8629,7 +8651,7 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
               <label class="block text-xs font-bold text-slate-500">Jam ke-</label>
               <input type="text" x-model="absenMapelSesi.JamKe" @change="if (!absenMapelSesi.ID) isiPertemuanKeAbsenOtomatis()" placeholder="1-2" class="w-full px-3 py-2 border rounded-xl bg-white text-base mt-1">
             </div>
-            <div class="lg:col-span-2">
+            <div class="sg-penuh lg:col-span-2">
               <label class="block text-xs font-bold text-slate-500">Ketuntasan</label>
               <select x-model="absenMapelSesi.Status" class="w-full px-3 py-2 border rounded-xl bg-white text-base mt-1">
                 <option value="Tuntas">Tuntas</option>
@@ -8637,7 +8659,7 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
               </select>
             </div>
             <template x-if="materiList.filter(m => !absenMapelSesi.Kelas || m.Kelas === _ambilJenjang(absenMapelSesi.Kelas)).length > 0">
-              <div class="lg:col-span-12">
+              <div class="sg-penuh lg:col-span-12">
                 <label class="block text-xs font-bold text-slate-500">Tautkan dari Materi (opsional)</label>
                 <select @change="if($event.target.value) absenMapelSesi.Materi = $event.target.value; $event.target.value=''" class="w-full px-3 py-2 border rounded-xl bg-white text-base mt-1">
                   <option value="">-- Pilih materi tersimpan --</option>
@@ -8647,7 +8669,7 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
                 </select>
               </div>
             </template>
-            <div class="lg:col-span-6">
+            <div class="sg-penuh lg:col-span-6">
               <label class="block text-xs font-bold text-slate-500">Materi Pokok</label>
               <input type="text" x-model="absenMapelSesi.Materi" placeholder="Pembahasan..." class="w-full px-3 py-2 border rounded-xl bg-white text-base mt-1">
               <template x-if="!absenMapelSesi.ID && materiSebelumnya(absenMapelSesi.Tanggal, absenMapelSesi.Kelas) && absenMapelSesi.Materi !== materiSebelumnya(absenMapelSesi.Tanggal, absenMapelSesi.Kelas)">
@@ -8656,7 +8678,7 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
                 </button>
               </template>
             </div>
-            <div class="lg:col-span-6">
+            <div class="sg-penuh lg:col-span-6">
               <label class="block text-xs font-bold text-slate-500">Keterangan / PR</label>
               <input type="text" x-model="absenMapelSesi.Keterangan" placeholder="Catatan tambahan, PR, dst..." class="w-full px-3 py-2 border rounded-xl bg-white text-base mt-1">
             </div>
@@ -9228,8 +9250,10 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
             <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 mobile-bottom-sheet shadow-2xl overflow-y-auto max-h-[90vh] md:max-h-[85vh] custom-scrollbar">
               <h4 class="text-lg font-bold text-slate-900" x-text="jurnalForm.ID ? 'Edit Jurnal' : 'Buat Jurnal'"></h4>
               <div class="space-y-3">
+<div class="sg-dua">
                 <div><label class="text-xs font-semibold text-slate-500">Tanggal</label><input type="date" x-model="jurnalForm.Tanggal" @change="if (!jurnalForm.ID) isiJamKeJurnalOtomatis()" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></div>
                 <div><label class="text-xs font-semibold text-slate-500">Jam ke-</label><input type="text" x-model="jurnalForm.JamKe" class="w-full px-3 py-2 border rounded-xl mt-1 text-base"></div>
+</div>
                 <div><label class="text-xs font-semibold text-slate-500">Waktu (otomatis dari Jadwal KBM)</label><input type="text" :value="waktuJurnalOtomatis || '-'" disabled class="w-full px-3 py-2 border rounded-xl mt-1 text-base bg-slate-50 text-slate-500"></div>
                 <div><label class="text-xs font-semibold text-slate-500">Kelas</label>
                   <select x-model="jurnalForm.Kelas" @change="if (!jurnalForm.ID) isiJamKeJurnalOtomatis()" class="w-full px-3 py-2 border rounded-xl mt-1 text-base bg-white">
@@ -9947,8 +9971,8 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
               <h4 class="text-lg font-bold text-slate-900" x-text="sesiNilaiForm.ID ? 'Ubah Sesi Penilaian' : 'Sesi Penilaian Baru'"></h4>
               <span class="text-xs font-bold px-2 py-1 rounded-full bg-indigo-50 text-indigo-700" x-text="sesiNilaiForm.Kelas"></span>
             </div>
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div class="col-span-2 lg:col-span-1"><label class="text-xs font-semibold text-slate-500">Tanggal</label><input type="date" x-model="sesiNilaiForm.Tanggal" class="w-full px-3 py-2 border rounded-xl mt-1 text-sm"></div>
+            <div class="sg-nilai grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div style="min-width:0"><label class="text-xs font-semibold text-slate-500 block">Tanggal</label><input type="date" x-model="sesiNilaiForm.Tanggal" class="w-full px-3 py-2 border rounded-xl mt-1 text-sm"></div>
               <div><label class="text-xs font-semibold text-slate-500 block">Semester</label>
                 <select x-model="sesiNilaiForm.Semester" class="w-full px-3 py-2 border rounded-xl mt-1 text-sm bg-white">
                   <option value="S1">Semester 1</option><option value="S2">Semester 2</option>
@@ -10211,7 +10235,7 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
             </div>
 
             <!-- STRUKTUR GRID: sama seperti Absen Mapel + kolom jurnal (Status Kegiatan, Keterangan) seperti Jurnal Mengajar -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 p-4 bg-slate-50 rounded-2xl border">
+            <div class="sg-dua-hp grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 p-4 bg-slate-50 rounded-2xl border">
               <div class="lg:col-span-3">
                 <label class="block text-xs font-bold text-slate-500">Tanggal</label>
                 <input type="date" x-model="absenEkskulSesi.Tanggal" class="w-full px-3 py-2 border rounded-xl bg-white text-base mt-1">
@@ -10220,23 +10244,23 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
                 <label class="block text-xs font-bold text-slate-500">Pertemuan Ke</label>
                 <input type="number" x-model="absenEkskulSesi.PertemuanKe" class="w-full px-3 py-2 border rounded-xl bg-white text-base mt-1">
               </div>
-              <div class="lg:col-span-4">
+              <div class="sg-penuh lg:col-span-4">
                 <label class="block text-xs font-bold text-slate-500">Kegiatan/Materi Latihan</label>
                 <input type="text" x-model="absenEkskulSesi.Materi" placeholder="Latihan rutin, persiapan lomba, dst..." class="w-full px-3 py-2 border rounded-xl bg-white text-base mt-1">
               </div>
-              <div class="lg:col-span-3">
+              <div class="sg-penuh lg:col-span-3">
                 <label class="block text-xs font-bold text-slate-500">Status Kegiatan</label>
                 <select x-model="absenEkskulSesi.StatusKegiatan" class="w-full px-3 py-2 border rounded-xl bg-white text-base mt-1">
                   <option value="Terlaksana">Terlaksana</option>
                   <option value="Tidak Terlaksana">Tidak Terlaksana</option>
                 </select>
               </div>
-              <div class="lg:col-span-12">
+              <div class="sg-penuh lg:col-span-12">
                 <label class="block text-xs font-bold text-slate-500">Keterangan / Catatan Pelatih</label>
                 <input type="text" x-model="absenEkskulSesi.Keterangan" placeholder="Evaluasi latihan, kendala, rencana lanjutan, dst..." class="w-full px-3 py-2 border rounded-xl bg-white text-base mt-1">
               </div>
               <template x-if="absenEkskulSesi.ID">
-                <div class="lg:col-span-12 flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                <div class="sg-penuh lg:col-span-12 flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
                   <span class="text-xs font-semibold text-amber-700 flex items-center gap-1.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i>Mengubah riwayat kegiatan yang sudah tersimpan.</span>
                   <button @click="bukaAbsensiEkskul()" class="text-xs font-bold text-slate-500 hover:text-indigo-600 underline">Batal, buat sesi baru</button>
                 </div>
@@ -11271,7 +11295,7 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
                 <button @click="bukaEditAbsenHarian(absenHarianDuplikat)" class="px-3 py-1.5 bg-white border border-sky-300 rounded-lg text-xs font-bold hover:bg-sky-100">Buka & Edit</button>
               </div>
             </template>
-            <div x-show="absenHarianTab === 'input'" class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-slate-50 rounded-2xl border">
+            <div x-show="absenHarianTab === 'input'" class="sg-dua-hp grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-slate-50 rounded-2xl border">
               <div><label class="block text-xs font-bold text-slate-500">Tanggal Absen</label><input type="date" x-model="absenHarianSesi.Tanggal" class="w-full px-3 py-2 border rounded-xl bg-white mt-1 text-base"></div>
               <div><label class="block text-xs font-bold text-slate-500">Kelas Perwalian</label><input type="text" :value="config.kelas_wali" disabled class="w-full px-3 py-2 border rounded-xl bg-slate-100 font-bold mt-1 text-base"></div>
             </div>
