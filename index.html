@@ -9098,7 +9098,7 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
         <!-- MENU 6: JURNAL MENGAJAR -->
         <section x-show="menuActive === 'arsip' && userType === 'guru'" x-cloak class="bg-white p-4 md:p-6 rounded-2xl shadow-sm border space-y-4"
   x-data="{ daftar: [], ta: '', jenis: '', cari: '', hasil: null, muatan: false, sudah: false, no: 0,
-    label: { JurnalMengajar:'Jurnal', AbsenHarianKelas:'Absensi Harian', AbsenEkskul:'Absen Ekskul', Nilai:'Nilai', DetailNilai:'Detail Nilai', NilaiDisesuaikan:'Nilai Disesuaikan', DetailNilaiDisesuaikan:'Detail Disesuaikan', DeskripsiRaporMapel:'Deskripsi Rapor', CatatanBimbingan:'Bimbingan', CatatanMapel:'Catatan Mapel', PenilaianEkskul:'Nilai Ekskul', PrestasiEkskul:'Prestasi' },
+    label: { Siswa:'Biodata Siswa', JurnalMengajar:'Jurnal', AbsenHarianKelas:'Absensi Harian', AbsenEkskul:'Absen Ekskul', Nilai:'Nilai', DetailNilai:'Detail Nilai', NilaiDisesuaikan:'Nilai Disesuaikan', DetailNilaiDisesuaikan:'Detail Disesuaikan', DeskripsiRaporMapel:'Deskripsi Rapor', CatatanBimbingan:'Bimbingan', CatatanMapel:'Catatan Mapel', PenilaianEkskul:'Nilai Ekskul', PrestasiEkskul:'Prestasi' },
     gagal(e) { this.muatan = false; this.showToast('Gagal memuat arsip: ' + e.message, 'error'); },
     muat() { this.sudah = true; this.muatan = true; this.runGAS('daftarArsip', [], r => { this.muatan = false; this.daftar = r || []; if (this.daftar.length) this.pilihTahun(this.daftar[0].tahun); }, e => this.gagal(e)); },
     daftarJenis() { const a = this.daftar.find(d => d.tahun === this.ta); return a ? a.jenis.filter(j => this.label[j]) : []; },
