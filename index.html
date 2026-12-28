@@ -9098,7 +9098,7 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
         <!-- MENU 6: JURNAL MENGAJAR -->
         <section x-show="menuActive === 'arsip' && userType === 'guru'" x-cloak class="bg-white p-4 md:p-6 rounded-2xl shadow-sm border space-y-4"
   x-data="{ daftar: [], ta: '', jenis: '', cari: '', hasil: null, muatan: false, sudah: false, no: 0,
-    label: { Siswa:'Biodata Siswa', JurnalMengajar:'Jurnal', AbsenHarianKelas:'Absensi Harian', AbsenEkskul:'Absen Ekskul', Nilai:'Nilai', DetailNilai:'Detail Nilai', NilaiDisesuaikan:'Nilai Disesuaikan', DetailNilaiDisesuaikan:'Detail Disesuaikan', DeskripsiRaporMapel:'Deskripsi Rapor', CatatanBimbingan:'Bimbingan', CatatanMapel:'Catatan Mapel', PenilaianEkskul:'Nilai Ekskul', PrestasiEkskul:'Prestasi' },
+    label: { Siswa:'Biodata Siswa', NilaiERapor:'Nilai e-Rapor', JurnalMengajar:'Jurnal', AbsenHarianKelas:'Absensi Harian', AbsenEkskul:'Absen Ekskul', Nilai:'Nilai', DetailNilai:'Detail Nilai', NilaiDisesuaikan:'Nilai Disesuaikan', DetailNilaiDisesuaikan:'Detail Disesuaikan', DeskripsiRaporMapel:'Deskripsi Rapor', CatatanBimbingan:'Bimbingan', CatatanMapel:'Catatan Mapel', PenilaianEkskul:'Nilai Ekskul', PrestasiEkskul:'Prestasi' },
     gagal(e) { this.muatan = false; this.showToast('Gagal memuat arsip: ' + e.message, 'error'); },
     muat() { this.sudah = true; this.muatan = true; this.runGAS('daftarArsip', [], r => { this.muatan = false; this.daftar = r || []; if (this.daftar.length) this.pilihTahun(this.daftar[0].tahun); }, e => this.gagal(e)); },
     daftarJenis() { const a = this.daftar.find(d => d.tahun === this.ta); return a ? a.jenis.filter(j => this.label[j]) : []; },
@@ -9106,7 +9106,17 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
     pilihJenis(j) { this.jenis = j; this.cari = ''; this.hasil = null; this.buka(1); },
     buka(h) { if (!this.jenis) return; const n = ++this.no; this.muatan = true; this.runGAS('bacaArsip', [this.ta, this.jenis, this.cari, h], r => { if (n !== this.no) return; this.muatan = false; this.hasil = r; }, e => this.gagal(e)); },
     judul(k) { return k.replace(/([a-z])([A-Z])/g, '$1 $2'); },
-    isi(k, v) { if (k === 'NIS') { const s = (this.siswaList || []).find(x => String(x.NIS) === String(v)); if (s) return s.Nama + ' (' + v + ')'; } return v; } }"
+    isi(k, v) { if (k === 'NIS') { const s = (this.siswaList || []).find(x => String(x.NIS) === String(v)); if (s) return s.Nama + ' (' + v + ')'; } return v; },
+    profil: null, noP: 0,
+    nisBaris(r) { const i = this.hasil ? this.hasil.kolom.indexOf('NIS') : -1; return i < 0 ? '' : String(r[i]); },
+    bisaKlik(k, r) { return ['NIS', 'Nama', 'NamaSiswa'].includes(k) && this.nisBaris(r) !== ''; },
+    bukaProfil(nis) { const n = ++this.noP, ta = this.ta, kini = (this.siswaList || []).find(x => String(x.NIS) === nis);
+      this.profil = { muat: true, ta: ta, nama: kini ? kini.Nama : nis, foto: kini ? kini.Foto : '', data: [] };
+      this.runGAS('bacaArsip', [ta, 'Siswa', nis, 1], h => { if (n !== this.noP || !this.profil) return;
+        const i = h.kolom.indexOf('NIS'), r = h.baris.find(x => String(x[i]) === nis);
+        this.profil.muat = false; if (!r) return;
+        const d = h.kolom.map((k, j) => ({ k: k, v: r[j] })); const nm = d.find(x => x.k === 'Nama'); if (nm) this.profil.nama = nm.v;
+        this.profil.data = d.filter(x => x.k !== 'Nama' && x.v !== ''); }, e => { if (n !== this.noP) return; this.profil = null; this.gagal(e); }); } }"
   x-effect="if (menuActive === 'arsip' && userType === 'guru' && !sudah) muat()">
   <div class="flex items-center justify-between gap-2">
     <div><h3 class="text-lg font-bold text-slate-800">Arsip Tahun Ajaran</h3><p class="text-xs text-slate-500">Data tahun lalu, hanya untuk dibaca.</p></div>
@@ -9130,7 +9140,7 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
         <template x-for="r in hasil.baris">
           <div class="border rounded-2xl p-4 shadow-sm bg-white space-y-1.5">
             <template x-for="(k, i) in hasil.kolom">
-              <div x-show="r[i] !== ''" class="flex gap-2 text-xs"><span class="w-24 shrink-0 text-slate-400 font-semibold break-words" x-text="judul(k)"></span><span class="min-w-0 flex-1 text-slate-800 break-words" x-text="isi(k, r[i])"></span></div>
+              <div x-show="r[i] !== ''" class="flex gap-2 text-xs"><span class="w-24 shrink-0 text-slate-400 font-semibold break-words" x-text="judul(k)"></span><span class="min-w-0 flex-1 text-slate-800 break-words"><button type="button" x-show="bisaKlik(k, r)" @click="bukaProfil(nisBaris(r))" x-text="isi(k, r[i])" style="color:#4338ca;font-weight:700;text-decoration:underline;text-align:left"></button><span x-show="!bisaKlik(k, r)" x-text="isi(k, r[i])"></span></span></div>
             </template>
           </div>
         </template>
@@ -9140,6 +9150,26 @@ html body #jadwalScroll .jadwal-slot-aktif :is(.jadwal-slot-kelas,.jadwal-slot-m
         <span x-text="hasil.halaman + ' / ' + hasil.jumlahHalaman"></span>
         <button type="button" @click="buka(hasil.halaman + 1)" :disabled="hasil.halaman >= hasil.jumlahHalaman" class="px-3 py-2 border rounded-xl disabled:opacity-50">Berikutnya</button>
       </div>
+    </div>
+  </template>
+  <template x-teleport="body">
+    <div @keydown.escape.window="profil = null">
+      <template x-if="profil">
+      <div @click.self="profil = null" style="position:fixed;inset:0;z-index:100;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px">
+        <div role="dialog" aria-modal="true" aria-label="Profil siswa" style="background:#fff;border-radius:20px;width:100%;max-width:420px;max-height:85vh;overflow-y:auto;padding:20px">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+            <img x-show="profil.foto" :src="profil.foto || null" alt="" x-on:error="$el.style.display='none'" style="width:64px;height:64px;border-radius:14px;object-fit:cover;flex:none">
+            <div style="min-width:0"><h4 class="text-lg font-bold text-slate-900" x-text="profil.nama"></h4><p class="text-xs text-slate-500" x-text="'Data tahun ajaran ' + profil.ta"></p></div>
+          </div>
+          <p x-show="profil.muat" class="text-sm text-slate-500">Memuat...</p>
+          <p x-show="!profil.muat && !profil.data.length" class="text-sm text-slate-500">Biodata siswa ini tidak ada di arsip tahun tersebut.</p>
+          <template x-for="d in profil.data" :key="d.k">
+            <div class="text-sm" style="display:flex;gap:10px;padding:7px 0;border-top:1px solid #e2e8f0"><span class="text-slate-500" style="width:110px;flex:none" x-text="judul(d.k)"></span><span class="text-slate-900" style="min-width:0;overflow-wrap:anywhere" x-text="d.v"></span></div>
+          </template>
+          <button type="button" @click="profil = null" class="text-sm font-semibold" style="width:100%;margin-top:14px;padding:11px;border-radius:12px;background:#4338ca;color:#fff">Tutup</button>
+        </div>
+      </div>
+      </template>
     </div>
   </template>
 </section>
